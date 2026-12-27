@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_cutting" model="ir.actions.client">
+        <field name="name">Sheet Cutting</field>
+        <field name="tag">sheet_cutting.main</field>
+    </record>
+    <menuitem id="menu_cutting" name="Sheet Cutting" parent="stock.menu_stock_root"
+              action="action_cutting" groups="stock.group_stock_user" sequence="3"/>
+</odoo>

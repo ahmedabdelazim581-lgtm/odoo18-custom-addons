@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="need_list" model="ir.ui.view">
+        <field name="name">mo.purchase.need.list</field>
+        <field name="model">mo.purchase.need</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="false" delete="false" decoration-danger="late">
+                <header>
+                    <button name="action_create_rfq" type="object" string="Create RFQ" class="btn-primary"/>
+                    <button name="action_refresh" type="object" string="Refresh" display="always"/>
+                </header>
+                <field name="mo_name" readonly="1"/>
+                <field name="sale_name" readonly="1"/>
+                <field name="customer" readonly="1"/>
+                <field name="delivery_date" readonly="1"/>
+                <field name="finished_product" readonly="1"/>
+                <field name="component_id" readonly="1"/>
+                <field name="required_qty" readonly="1"/>
+                <field name="missing_qty" readonly="1"/>
+                <field name="on_order_qty" readonly="1"/>
+                <field name="to_buy_qty" readonly="1"/>
+                <field name="uom_id" readonly="1" optional="show"/>
+                <field name="vendor_id" options="{'no_create': True}"/>
+                <field name="rfq_names" readonly="1"/>
+                <field name="late" readonly="1"/>
+                <button name="action_create_rfq" type="object" string="Create RFQ" class="btn-link"
+                        invisible="to_buy_qty &lt;= 0 or not vendor_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="need_search" model="ir.ui.view">
+        <field name="name">mo.purchase.need.search</field>
+        <field name="model">mo.purchase.need</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="mo_name"/>
+                <field name="customer"/>
+                <field name="component_id"/>
+                <field name="vendor_id"/>
+                <filter name="buy" string="To Buy" domain="[('to_buy_qty', '>', 0)]"/>
+                <filter name="late" string="Delay Risk" domain="[('late', '=', True)]"/>
+                <group>
+                    <filter name="by_mo" string="Manufacturing Order" context="{'group_by': 'mo_name'}"/>
+                    <filter name="by_vendor" string="Vendor" context="{'group_by': 'vendor_id'}"/>
+                    <filter name="by_customer" string="Customer" context="{'group_by': 'customer'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="need_action" model="ir.actions.server">
+        <field name="name">Manufacturing Needs</field>
+        <field name="model_id" ref="model_mo_purchase_need"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open()</field>
+    </record>
+    <menuitem id="need_menu" name="Manufacturing Needs" parent="purchase.menu_purchase_root"
+              action="need_action" groups="purchase.group_purchase_user" sequence="2"/>
+</odoo>

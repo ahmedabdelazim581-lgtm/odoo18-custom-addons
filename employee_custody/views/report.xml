@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="voucher_page">
+        <t t-call="web.external_layout">
+            <div class="page">
+                <h3><t t-esc="title"/>: <t t-esc="picking.name"/></h3>
+                <p>Request: <b t-esc="custody.name"/> | Employee: <b t-esc="custody.employee_id.sudo().name"/> |
+                   Type: <b t-field="custody.type"/> | Date: <span t-field="picking.scheduled_date"/><br/>
+                   From: <span t-field="picking.location_id"/> | To: <span t-field="picking.location_dest_id"/></p>
+                <table class="table table-bordered">
+                    <thead><tr><th>Product</th><th>Quantity</th><th>Unit</th><th>Unit Price</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="picking.move_ids.filtered(lambda m: m.state != 'cancel')" t-as="m">
+                            <td><span t-field="m.product_id"/></td>
+                            <td t-esc="m.quantity if m.state == 'done' else m.product_uom_qty"/>
+                            <td><span t-field="m.product_uom"/></td>
+                            <td t-esc="'%.2f' % m.product_id.lst_price"/>
+                        </tr>
+                    </tbody>
+                </table>
+                <table class="table table-borderless" style="margin-top: 60px">
+                    <tr><td>Storekeeper: ______________</td><td>Employee: ______________</td><td>Manager: ______________</td></tr>
+                </table>
+            </div>
+        </t>
+    </template>
+    <template id="voucher_title">
+        <t t-set="title" t-value="'Scrap Voucher' if picking.location_dest_id.scrap_location or all(m.scrap_id for m in picking.move_ids) else 'Return Voucher' if picking.move_ids.origin_returned_move_id else 'Issue Voucher'"/>
+        <t t-call="employee_custody.voucher_page"/>
+    </template>
+    <template id="report_custody">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="custody">
+                <t t-foreach="custody._pickings()" t-as="picking"><t t-call="employee_custody.voucher_title"/></t>
+            </t>
+        </t>
+    </template>
+    <template id="report_picking">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="picking">
+                <t t-foreach="picking._custody()[:1]" t-as="custody"><t t-call="employee_custody.voucher_title"/></t>
+            </t>
+        </t>
+    </template>
+    <record id="action_report_custody" model="ir.actions.report">
+        <field name="name">Custody Vouchers</field>
+        <field name="model">employee.custody</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">employee_custody.report_custody</field>
+        <field name="binding_model_id" ref="model_employee_custody"/>
+    </record>
+    <record id="action_report_picking" model="ir.actions.report">
+        <field name="name">Custody Voucher</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">employee_custody.report_picking</field>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+    </record>
+</odoo>

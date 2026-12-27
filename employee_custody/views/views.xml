@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="custody_form" model="ir.ui.view">
+        <field name="name">custody.form</field><field name="model">employee.custody</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" type="object" string="Create Delivery" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_return" type="object" string="Register Return" class="btn-primary" invisible="state not in ('open', 'partial')"/>
+                    <button name="action_pending_return" type="object" string="Create Pending Return" invisible="state not in ('open', 'partial') or open_return_count"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'waiting')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,waiting,open,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_transfers" type="object" class="oe_stat_button" icon="fa-truck" invisible="not transfer_count">
+                            <field name="transfer_count" widget="statinfo" string="Delivery"/>
+                        </button>
+                        <button name="action_scraps" type="object" class="oe_stat_button" icon="fa-trash" invisible="not scrap_count">
+                            <field name="scrap_count" widget="statinfo" string="Scrap"/>
+                        </button>
+                    </div>
+                    <field name="picking_id" invisible="1"/>
+                    <field name="open_return_count" invisible="1"/>
+                    <div class="alert alert-danger" invisible="state != 'open'">Nothing has been returned yet.</div>
+                    <div class="alert alert-warning" invisible="state != 'partial'">Only part of the items came back. Check the Pending column.</div>
+                    <field name="employee_image" widget="image" class="oe_avatar" readonly="1"/>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="employee_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="type" readonly="state != 'draft'"/>
+                            <field name="customer_id" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="warehouse_id" readonly="state != 'draft'"/>
+                            <field name="amount_total"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" invisible="state != 'draft'">
+                        <list editable="bottom">
+                            <field name="product_id"/>
+                            <field name="quantity"/>
+                            <field name="free_qty"/>
+                            <field name="price_unit"/><field name="subtotal" sum="Total"/>
+                        </list>
+                    </field>
+                    <field name="return_line_ids" invisible="state == 'draft'">
+                        <list editable="bottom" create="false" delete="false">
+                            <field name="product_id" readonly="1"/>
+                            <field name="quantity" readonly="1"/>
+                            <field name="free_qty"/>
+                            <field name="price_unit"/><field name="subtotal" sum="Total"/>
+                            <field name="delivered_qty"/><field name="returned_qty"/><field name="scrapped_qty"/>
+                            <field name="pending_qty" decoration-danger="pending_qty &gt; 0"/>
+                            <field name="return_now" readonly="pending_qty &lt;= 0" column_invisible="parent.state not in ('open', 'partial')"/>
+                            <field name="scrap_now" readonly="pending_qty &lt;= 0" column_invisible="parent.state not in ('open', 'partial')"/>
+                        </list>
+                    </field>
+                    <field name="note" placeholder="Notes"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="custody_list" model="ir.ui.view">
+        <field name="name">custody.list</field><field name="model">employee.custody</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'open'" decoration-warning="state == 'partial'">
+                <field name="name"/><field name="date"/><field name="employee_id"/><field name="type"/><field name="customer_id"/><field name="products"/><field name="picking_id"/>
+                <field name="state" widget="badge" decoration-danger="state == 'open'" decoration-warning="state == 'partial'" decoration-success="state == 'done'" decoration-info="state == 'gift'"/>
+            </list>
+        </field>
+    </record>
+    <record id="custody_search" model="ir.ui.view">
+        <field name="name">custody.search</field><field name="model">employee.custody</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/><field name="name"/><field name="customer_id"/>
+                <filter name="pending" string="Still Pending" domain="[('state', 'in', ('open', 'partial'))]"/>
+                <filter name="open" string="Not Returned" domain="[('state', '=', 'open')]"/>
+                <filter name="partial" string="Partially Returned" domain="[('state', '=', 'partial')]"/>
+                <filter name="date" string="Date" date="date"/>
+                <group><filter name="by_emp" string="Employee" context="{'group_by': 'employee_id'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="pending_list" model="ir.ui.view">
+        <field name="name">custody.pending.list</field><field name="model">employee.custody.line</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false" decoration-danger="pending_qty &gt; 0">
+                <field name="employee_id"/><field name="custody_id"/><field name="date"/><field name="type"/><field name="product_id"/>
+                <field name="delivered_qty" sum="Total"/><field name="returned_qty" sum="Total"/><field name="scrapped_qty" sum="Total"/><field name="pending_qty" sum="Total"/>
+            </list>
+        </field>
+    </record>
+    <record id="pending_search" model="ir.ui.view">
+        <field name="name">custody.line.search</field><field name="model">employee.custody.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/><field name="product_id"/><field name="custody_id"/>
+                <filter name="pending" string="Pending Only" domain="[('pending_qty', '&gt;', 0)]"/>
+                <filter name="gift" string="Gifts" domain="[('type', '=', 'gift')]"/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="by_emp" string="Employee" context="{'group_by': 'employee_id'}"/>
+                    <filter name="by_product" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="custody_action" model="ir.actions.act_window">
+        <field name="name">Custody Requests</field><field name="res_model">employee.custody</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="hr_list" model="ir.ui.view">
+        <field name="name">custody.hr.list</field><field name="model">employee.custody</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" decoration-danger="state == 'open'" decoration-warning="state == 'partial'">
+                <field name="employee_id"/><field name="name"/><field name="date"/><field name="type"/>
+                <field name="products"/><field name="pending_products"/><field name="amount_total"/><field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="hr_form" model="ir.ui.view">
+        <field name="name">custody.hr.form</field><field name="model">employee.custody</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false">
+                <sheet>
+                    <field name="employee_image" widget="image" class="oe_avatar"/>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group><field name="employee_id" options="{'no_open': True}"/><field name="type"/><field name="customer_id" options="{'no_open': True}"/></group>
+                        <group><field name="date"/><field name="state"/><field name="amount_total"/></group>
+                    </group>
+                    <field name="return_line_ids">
+                        <list decoration-danger="pending_qty &gt; 0">
+                            <field name="product_id"/><field name="quantity"/><field name="delivered_qty"/><field name="returned_qty"/>
+                            <field name="scrapped_qty"/><field name="pending_qty"/><field name="subtotal" sum="Total"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="pending_action" model="ir.actions.act_window">
+        <field name="name">Custody Report (HR)</field><field name="res_model">employee.custody</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('hr_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('hr_form')})]"/>
+    </record>
+    <record id="employee_form" model="ir.ui.view">
+        <field name="name">hr.employee.custody</field><field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Custody" name="custody" groups="hr.group_hr_user">
+                    <field name="custody_ids" readonly="1" context="{'form_view_ref': 'employee_custody.hr_form'}">
+                        <list decoration-danger="state == 'open'" decoration-warning="state == 'partial'">
+                            <field name="name"/><field name="date"/><field name="type"/><field name="products"/>
+                            <field name="pending_products"/><field name="amount_total" sum="Total"/><field name="state"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <menuitem id="custody_root" name="Custody" parent="stock.menu_stock_root" groups="stock.group_stock_user" sequence="4"/>
+    <menuitem id="custody_menu" parent="custody_root" action="custody_action" sequence="1"/>
+    <menuitem id="pending_menu" parent="custody_root" action="pending_action" sequence="2"/>
+    <menuitem id="hr_custody_menu" name="Custody Report" parent="hr.menu_hr_root" action="pending_action"
+              groups="hr.group_hr_user" sequence="50"/>
+    <record id="picking_free_qty" model="ir.ui.view">
+        <field name="name">stock.picking.free.qty</field><field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='move_ids_without_package']/list/field[@name='product_uom_qty']" position="after">
+                <field name="warehouse_free_qty" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="move_line_destination" model="ir.ui.view">
+        <field name="name">stock.move.line.destination</field><field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_stock_move_line_detailed_operation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location_dest_id'][@domain]" position="attributes">
+                <attribute name="column_invisible">0</attribute>
+                <attribute name="string">To</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
