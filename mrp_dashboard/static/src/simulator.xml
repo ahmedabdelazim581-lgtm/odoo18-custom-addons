@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+<t t-name="mrp_dashboard.Simulator">
+    <div class="o_action h-100 overflow-auto bg-view p-4">
+        <h2>Order Simulator</h2>
+        <p class="text-muted">Check an order before you promise it. Nothing is created or changed.</p>
+        <div class="row g-3 align-items-end mb-4">
+            <label class="col-md-6">Product
+                <select class="form-select" t-model="state.productId" t-on-change="reset">
+                    <option value="">Choose a product</option>
+                    <option t-foreach="state.products" t-as="p" t-key="p.id" t-att-value="p.id" t-esc="p.name"/>
+                </select>
+            </label>
+            <label class="col-md-3">Quantity
+                <input type="number" min="1" class="form-control" t-model="state.qty" t-on-input="reset"/>
+            </label>
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100" t-on-click="simulate" t-att-disabled="state.busy">
+                    <t t-esc="state.busy ? 'Simulating...' : 'Simulate'"/>
+                </button>
+            </div>
+        </div>
+
+        <t t-set="r" t-value="state.result"/>
+        <div t-if="r and r.error" class="alert alert-warning" t-esc="r.error"/>
+        <t t-elif="r">
+            <div t-attf-class="alert fs-4 {{ r.missing ? 'alert-danger' : 'alert-success' }}">
+                <t t-if="r.missing">Not enough materials for <t t-esc="r.qty"/> units.</t>
+                <t t-else="">Materials are available for <t t-esc="r.qty"/> units.</t>
+            </div>
+            <div class="row text-center g-3 mb-4">
+                <div class="col-md-4"><div class="border rounded p-3">
+                    <div class="fs-2 fw-bold" t-esc="r.max_qty"/>Maximum you can build now
+                </div></div>
+                <div class="col-md-4"><div class="border rounded p-3">
+                    <div class="fs-2 fw-bold" t-esc="r.missing"/>Missing components
+                </div></div>
+                <div class="col-md-4"><div class="border rounded p-3">
+                    <div class="fs-2 fw-bold" t-esc="r.arrival"/>Materials expected
+                </div></div>
+            </div>
+            <table class="table table-hover">
+                <thead><tr><th>Component</th><th>Required</th><th>From stock</th><th>To buy</th><th>Coverage</th><th>Vendor</th><th>Lead time</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="r.lines" t-as="l" t-key="l.id">
+                        <td t-esc="l.name"/>
+                        <td><t t-esc="l.required"/> <t t-esc="l.uom"/></td>
+                        <td t-esc="l.stock"/>
+                        <td t-attf-class="{{ l.short ? 'text-danger fw-bold' : '' }}" t-esc="l.short"/>
+                        <td>
+                            <div class="progress">
+                                <div t-attf-class="progress-bar {{ l.short ? 'bg-danger' : 'bg-success' }}" t-attf-style="width: {{ l.coverage }}%"/>
+                            </div>
+                            <small><t t-esc="l.coverage"/>%</small>
+                        </td>
+                        <td t-esc="l.vendor"/>
+                        <td><t t-if="l.delay !== null"><t t-esc="l.delay"/> days</t></td>
+                    </tr>
+                </tbody>
+            </table>
+        </t>
+    </div>
+</t>
+</templates>

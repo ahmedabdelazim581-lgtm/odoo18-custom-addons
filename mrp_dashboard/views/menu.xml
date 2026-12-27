@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_mrp_dashboard" model="ir.actions.client">
+        <field name="name">Manufacturing Dashboard</field>
+        <field name="tag">mrp_dashboard.main</field>
+    </record>
+
+    <menuitem id="menu_mrp_dashboard"
+              name="Dashboard"
+              parent="mrp.menu_mrp_root"
+              action="action_mrp_dashboard"
+              groups="mrp.group_mrp_user"
+              sequence="1"/>
+    <record id="action_mrp_simulator" model="ir.actions.client">
+        <field name="name">Order Simulator</field>
+        <field name="tag">mrp_dashboard.simulator</field>
+    </record>
+
+    <menuitem id="menu_mrp_simulator" name="Order Simulator" parent="mrp.menu_mrp_root"
+              action="action_mrp_simulator" groups="mrp.group_mrp_user" sequence="2"/>
+</odoo>

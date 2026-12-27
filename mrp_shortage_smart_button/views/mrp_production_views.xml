@@ -1,0 +1,32 @@
+<odoo>
+    <record id="view_mrp_production_form_inherit_shortage_smart_button" model="ir.ui.view">
+        <field name="name">mrp.production.form.inherit.shortage.smart.button</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_create_shortage_mos"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-cogs"
+                        invisible="shortage_bom_count == 0">
+                    <field name="shortage_bom_count" widget="statinfo" string="Make Missing"/>
+                </button>
+                <button name="action_view_child_mos"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-industry"
+                        invisible="child_mo_count == 0">
+                    <field name="child_mo_count" widget="statinfo" string="Child MOs"/>
+                </button>
+            </xpath>
+
+            <xpath expr="//sheet/group[1]" position="before">
+                <div class="alert alert-warning" role="alert" invisible="shortage_bom_count == 0">
+                    <strong>Replenishment Required:</strong>
+                    <field name="shortage_summary" readonly="1" nolabel="1"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

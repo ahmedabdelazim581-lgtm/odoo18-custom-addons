@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+<t t-name="mrp_dashboard.Dashboard">
+    <div class="o_action h-100 overflow-auto bg-view p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="m-0">Manufacturing Dashboard</h2>
+            <button class="btn btn-primary" t-on-click="() => this.load()">Refresh</button>
+        </div>
+
+        <h4>Open Manufacturing Orders</h4>
+        <p class="text-muted">
+            <t t-esc="state.orders.length"/> open, <t t-esc="nearlyDone"/> nearly finished (75% or more)
+        </p>
+        <table class="table table-hover">
+            <thead><tr><th>Order</th><th>Product</th><th>Quantity</th><th class="w-50">Progress</th></tr></thead>
+            <tbody>
+                <tr t-foreach="state.orders" t-as="o" t-key="o.id" role="button" t-on-click="() => this.openOrder(o.id)">
+                    <td t-esc="o.name"/>
+                    <td t-esc="o.product"/>
+                    <td t-esc="o.qty"/>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1">
+                                <div t-attf-class="progress-bar {{ o.progress >= 75 ? 'bg-success' : 'bg-primary' }}"
+                                     t-attf-style="width: {{ o.progress }}%"/>
+                            </div>
+                            <span><t t-esc="o.progress"/>%</span>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="row mt-4">
+            <div class="col-lg-6">
+                <h4>Most Scrapped Products</h4>
+                <table class="table">
+                    <thead><tr><th>Product</th><th>Scrapped Qty</th><th>Main Vendor</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="state.scrap" t-as="s" t-key="s.id">
+                            <td t-esc="s.product"/><td class="text-danger" t-esc="s.qty"/><td t-esc="s.vendor"/>
+                        </tr>
+                        <tr t-if="!state.scrap.length"><td colspan="3">No validated scrap orders yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-lg-6">
+                <h4>Most Used Components</h4>
+                <table class="table">
+                    <thead><tr><th>Component</th><th>Orders</th><th>Total Demand</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="state.components" t-as="c" t-key="c.id">
+                            <td t-esc="c.product"/><td t-esc="c.orders"/><td t-esc="c.qty"/>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</t>
+</templates>
